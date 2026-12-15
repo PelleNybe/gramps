@@ -118,14 +118,17 @@ class OpenArchProvider(SearchProvider):
             if not isinstance(doc, dict):
                 continue
 
+            raw_person = doc.get("person")
             person_info: dict[str, Any] = (
-                doc.get("person") if isinstance(doc.get("person"), dict) else {}
+                raw_person if isinstance(raw_person, dict) else {}
             )
+            raw_event = doc.get("event")
             event_info: dict[str, Any] = (
-                doc.get("event") if isinstance(doc.get("event"), dict) else {}
+                raw_event if isinstance(raw_event, dict) else {}
             )
+            raw_source = doc.get("source")
             source_info: dict[str, Any] = (
-                doc.get("source") if isinstance(doc.get("source"), dict) else {}
+                raw_source if isinstance(raw_source, dict) else {}
             )
 
             given = str(person_info.get("firstname") or "").strip()

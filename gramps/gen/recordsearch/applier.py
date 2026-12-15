@@ -565,30 +565,30 @@ class MatchApplier:
 
         if relation == RelationKind.CHILD:
             fam_handles = target_person.get_family_handle_list()
-            family: Family | None = None
+            child_family: Family | None = None
             if fam_handles:
-                family = db.get_family_from_handle(fam_handles[0])
-            if family is None:
-                family = Family()
+                child_family = db.get_family_from_handle(fam_handles[0])
+            if child_family is None:
+                child_family = Family()
                 if target_person.get_gender() == Person.FEMALE:
-                    family.set_mother_handle(target_person.get_handle())
+                    child_family.set_mother_handle(target_person.get_handle())
                 else:
-                    family.set_father_handle(target_person.get_handle())
+                    child_family.set_father_handle(target_person.get_handle())
                 cref = ChildRef()
                 cref.set_reference_handle(rel_handle)
-                family.add_child_ref(cref)
-                family.add_citation(citation_handle)
-                fam_handle = FamilyHandle(db.add_family(family, trans))
+                child_family.add_child_ref(cref)
+                child_family.add_citation(citation_handle)
+                fam_handle = FamilyHandle(db.add_family(child_family, trans))
                 target_person.add_family_handle(fam_handle)
                 rel_person.add_parent_family_handle(fam_handle)
                 db.commit_person(rel_person, trans)
             else:
                 cref = ChildRef()
                 cref.set_reference_handle(rel_handle)
-                family.add_child_ref(cref)
-                family.add_citation(citation_handle)
-                rel_person.add_parent_family_handle(family.get_handle())
-                db.commit_family(family, trans)
+                child_family.add_child_ref(cref)
+                child_family.add_citation(citation_handle)
+                rel_person.add_parent_family_handle(child_family.get_handle())
+                db.commit_family(child_family, trans)
                 db.commit_person(rel_person, trans)
 
     def apply_match(
