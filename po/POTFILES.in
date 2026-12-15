@@ -395,6 +395,16 @@ gramps/gen/plug/report/utils.py
 gramps/gen/plug/utils.py
 gramps/gen/proxy/private.py
 gramps/gen/recentfiles.py
+gramps/gen/recordsearch/applier.py
+gramps/gen/recordsearch/engine.py
+gramps/gen/recordsearch/http_client.py
+gramps/gen/recordsearch/models.py
+gramps/gen/recordsearch/providers/ksamsok.py
+gramps/gen/recordsearch/providers/openarch.py
+gramps/gen/recordsearch/providers/riksarkivet.py
+gramps/gen/recordsearch/providers/wikidata.py
+gramps/gen/recordsearch/providers/wikitree.py
+gramps/gen/recordsearch/scoring.py
 gramps/gen/relationship.py
 gramps/gen/simple/_simpleaccess.py
 gramps/gen/simple/_simpletable.py
@@ -685,6 +695,7 @@ gramps/plugins/gramplet/persondetails.py
 gramps/plugins/gramplet/personresidence.py
 gramps/plugins/gramplet/placedetails.py
 gramps/plugins/gramplet/quickviewgramplet.py
+gramps/plugins/gramplet/recordsearchgramplet.py
 gramps/plugins/gramplet/recordsgramplet.py
 gramps/plugins/gramplet/relativegramplet.py
 gramps/plugins/gramplet/repositorydetails.py
@@ -795,6 +806,7 @@ gramps/plugins/tool/populatesources.py
 gramps/plugins/tool/rebuild.py
 gramps/plugins/tool/rebuildgenderstat.py
 gramps/plugins/tool/rebuildrefmap.py
+gramps/plugins/tool/recordsearch.py
 gramps/plugins/tool/relcalc.glade
 gramps/plugins/tool/relcalc.py
 gramps/plugins/tool/removespaces.glade

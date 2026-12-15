@@ -1613,3 +1613,23 @@ register(
     navtypes=["Family"],
     help_url=GRAMPLET_HELP,
 )
+
+register(
+    GRAMPLET,
+    id="Record Hints",
+    name=_("Record Hints"),
+    description=_(
+        "Detects missing information for the active person and searches open "
+        "Swedish and international genealogy databases for facts and relatives."
+    ),
+    version="1.0.0",
+    gramps_target_version=MODULE_VERSION,
+    status=STABLE,
+    fname="recordsearchgramplet.py",
+    height=260,
+    expand=True,
+    gramplet="RecordSearchGramplet",
+    gramplet_title=_("Record Hints"),
+    navtypes=["Person"],
+    help_url=GRAMPLET_HELP,
+)

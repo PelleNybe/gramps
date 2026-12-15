@@ -290,6 +290,15 @@ gramps/gen/proxy/referencedbyselection.py
 gramps/gen/proxy/test/__init__.py
 gramps/gen/proxy/test/proxies_test.py
 #
+# gen.recordsearch package (files without translatable strings)
+#
+gramps/gen/recordsearch/__init__.py
+gramps/gen/recordsearch/analyzer.py
+gramps/gen/recordsearch/providers/__init__.py
+gramps/gen/recordsearch/providers/base.py
+gramps/gen/recordsearch/test/__init__.py
+gramps/gen/recordsearch/test/recordsearch_test.py
+#
 # gen.simple
 #
 gramps/gen/simple/__init__.py

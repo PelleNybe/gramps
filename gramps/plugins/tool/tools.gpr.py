@@ -557,3 +557,30 @@ register(
     tool_modes=[TOOL_MODE_GUI],
     help_url=TOOLS_HELP,
 )
+
+# ------------------------------------------------------------------------
+#
+# Open Database Record Search & Tree Completion
+#
+# ------------------------------------------------------------------------
+
+register(
+    TOOL,
+    id="recordsearch",
+    name=_("Open Database Record Search"),
+    description=_(
+        "Detects missing information in the family tree and searches open "
+        "Swedish and international genealogy databases for facts and relatives."
+    ),
+    version="1.0",
+    gramps_target_version=MODULE_VERSION,
+    status=STABLE,
+    fname="recordsearch.py",
+    authors=["Gramps Contributors"],
+    authors_email=["gramps-project.org"],
+    category=TOOL_ANAL,
+    toolclass="RecordSearchTool",
+    optionclass="RecordSearchOptions",
+    tool_modes=[TOOL_MODE_GUI],
+    help_url=TOOLS_HELP,
+)
