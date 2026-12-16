@@ -32,10 +32,17 @@ We do not check all dependencies of Gramps, see README for a list of
 all required and optional dependencies. Missing dependencies will
 result in runtime errors.
 
-To install all needed dependencies you can use (in Ubuntu):
-   sudo apt-get build-dep gramps
+To install Gramps and all dependencies in a single command (Ubuntu/Debian):
+   sudo apt-get update && sudo apt-get install -y python3-pip python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-pango-1.0 librsvg2-common gettext intltool graphviz python3-icu && pip install --upgrade -r requirements.txt .
 
-To install use:
+To install all Python dependencies and Gramps with pip in one line (when GTK system packages are already installed):
+   pip install --upgrade -r requirements.txt .
+
+To set up a local development and test environment with uv in one line:
+   uv venv --python 3.14 .venv --system-site-packages && uv pip install --python .venv/bin/python --upgrade -r requirements-dev.txt && mkdir -p build/share/gramps && cp -r data/* build/share/gramps/
+
+Or install manually using:
+   sudo apt-get build-dep gramps
    pip install .
 
 One can use Gramps from the command line without installing it by

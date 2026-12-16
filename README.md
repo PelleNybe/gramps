@@ -26,6 +26,29 @@ The following three packages with GObject Introspection bindings (the gi package
 * [**pangocairo**](http://www.pango.org/) - Allows you to use Pango with Cairo.
 * [**librsvg2**](http://live.gnome.org/LibRsvg) - (SVG icon view) a library to render SVG files using cairo.
 * [**orjson**](https://pypi.org/project/orjson/) - A fast JSON library for Python. Used to increase the performance of Gramps.
+* [**requests**](https://pypi.org/project/requests/) - HTTP library used by web services and open database integrations.
+* [**certifi**](https://pypi.org/project/certifi/) - Curated collection of root certificates for validating TLS/SSL connections.
+
+Quick One-Line Installation
+===========================
+
+* **Ubuntu / Debian (system dependencies + Gramps + all Python dependencies in one line):**
+
+  ```bash
+  sudo apt-get update && sudo apt-get install -y python3-pip python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-pango-1.0 librsvg2-common gettext intltool graphviz python3-icu && pip install --upgrade -r requirements.txt .
+  ```
+
+* **Python packages & Gramps only (when GTK system libraries are already installed):**
+
+  ```bash
+  pip install --upgrade -r requirements.txt .
+  ```
+
+* **Development & testing environment (`uv` + all dev/test/mypy tools):**
+
+  ```bash
+  uv venv --python 3.14 .venv --system-site-packages && uv pip install --python .venv/bin/python --upgrade -r requirements-dev.txt && mkdir -p build/share/gramps && cp -r data/* build/share/gramps/
+  ```
 
 The following package is needed for full translation of the interface
 to your language:

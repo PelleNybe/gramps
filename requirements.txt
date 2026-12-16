@@ -1,0 +1,9 @@
+# Core runtime dependencies
+orjson>=3.13.0
+requests>=2.34.2
+certifi>=2026.11.20
+
+# Recommended / optional pure-Python dependencies
+Pillow>=13.0.0
+imagesize>=2.0.1
+pycountry>=26.2.16

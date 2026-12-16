@@ -1,0 +1,11 @@
+-r requirements.txt
+
+# Build, testing, formatting, and static type checking dependencies
+hatchling>=1.33.0
+build>=1.6.1
+jsonschema>=4.26.0
+lxml>=6.2.1
+mock>=5.2.0
+mypy>=2.4.1
+types-requests>=2.33.0.20261030
+black>=26.12.0
