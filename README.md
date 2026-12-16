@@ -75,18 +75,18 @@ flowchart LR
 
 ## ⚡ Quick One-Line Installation
 
-* **Ubuntu / Debian (system libraries + isolated `.venv` + Gramps + all Python dependencies in one line):**
+* **Ubuntu / Debian (system libraries + isolated `.venv` + Gramps + dependencies + desktop/dock icon in one line):**
 
   ```bash
-  sudo apt-get update && sudo apt-get install -y python3-pip python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-pango-1.0 librsvg2-common gettext intltool graphviz python3-icu && python3 -m venv --system-site-packages .venv && .venv/bin/pip install --upgrade -r requirements.txt .
+  sudo apt-get update && sudo apt-get install -y python3-pip python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-pango-1.0 librsvg2-common gettext intltool graphviz python3-icu && python3 -m venv --system-site-packages .venv && .venv/bin/pip install --upgrade -r requirements.txt . && bash scripts/install-desktop-icon.sh
   ```
 
-  Then launch Gramps anytime with `.venv/bin/gramps`.
+  After installation, search for **Gramps** in your app launcher to pin it to the dock, or run `gramps` (or `.venv/bin/gramps`) in the terminal.
 
-* **Python dependencies & Gramps only (PEP 668-safe `.venv` when GTK system packages are already installed):**
+* **Python dependencies, Gramps & desktop icon only (PEP 668-safe `.venv` when GTK system packages are already installed):**
 
   ```bash
-  python3 -m venv --system-site-packages .venv && .venv/bin/pip install --upgrade -r requirements.txt .
+  python3 -m venv --system-site-packages .venv && .venv/bin/pip install --upgrade -r requirements.txt . && bash scripts/install-desktop-icon.sh
   ```
 
 * **Development & testing environment (`uv` + `mypy`, `black`, unit tests & `build/share`):**
