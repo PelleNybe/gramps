@@ -88,9 +88,11 @@ all lines until the next level 2 token is found (in this case, skipping the
 # standard python modules
 #
 # -------------------------------------------------------------------------
+import html
 import os
 import re
 import time
+import xml.etree.ElementTree as ET
 
 # from xml.parsers.expat import ParserCreate
 from collections import defaultdict, OrderedDict
@@ -314,6 +316,24 @@ TOKEN__DATE = 137
 TOKEN__APID = 138
 TOKEN__CALLNAME = 139
 TOKEN_INIL = 140
+TOKEN__TREE = 141
+TOKEN__CROP = 142
+TOKEN__DSCR = 143
+TOKEN__META = 144
+TOKEN__HPID = 145
+TOKEN__WPID = 146
+TOKEN__MTYPE = 147
+TOKEN__STYPE = 148
+TOKEN__SIZE = 149
+TOKEN__WDTH = 150
+TOKEN__HGHT = 151
+TOKEN__OID = 152
+TOKEN__CREA = 153
+TOKEN__USER = 154
+TOKEN__CLON = 155
+TOKEN__ORIG = 156
+TOKEN__MSER = 157
+TOKEN__ATL = 158
 
 TOKENS = {
     "_ADPN": TOKEN__ADPN,
@@ -322,17 +342,24 @@ TOKENS = {
     "_ALIA": TOKEN_ALIA,
     "_ANCES_ORDRE": TOKEN_IGNORE,
     "_APID": TOKEN__APID,  # Ancestry.com database and page id
+    "_ATL": TOKEN__ATL,
     "_CAT": TOKEN_IGNORE,
     "_CHUR": TOKEN_IGNORE,
+    "_CLON": TOKEN__CLON,
     "_COMM": TOKEN__COMM,
+    "_CREA": TOKEN__CREA,
+    "_CROP": TOKEN__CROP,
     "_DATE": TOKEN__DATE,
     "_DATE2": TOKEN_IGNORE,
     "_DETAIL": TOKEN_IGNORE,
+    "_DSCR": TOKEN__DSCR,
     "_EMAIL": TOKEN_EMAIL,
     "_E-MAIL": TOKEN_EMAIL,
     "_FREL": TOKEN__FREL,
     "_FSFTID": TOKEN__FSFTID,
     "_GODP": TOKEN__GODP,
+    "_HGHT": TOKEN__HGHT,
+    "_HPID": TOKEN__HPID,
     "_ITALIC": TOKEN_IGNORE,
     "_JUST": TOKEN__JUST,  # FTM Citation Quality Justification
     "_LEVEL": TOKEN_IGNORE,
@@ -344,8 +371,13 @@ TOKENS = {
     "_MARNM": TOKEN__MARNM,
     "_MASTER": TOKEN_IGNORE,
     "_MEDI": TOKEN_MEDI,
+    "_META": TOKEN__META,
     "_MREL": TOKEN__MREL,
+    "_MSER": TOKEN__MSER,
+    "_MTYPE": TOKEN__MTYPE,
     "_NAME": TOKEN__NAME,
+    "_OID": TOKEN__OID,
+    "_ORIG": TOKEN__ORIG,
     "_PAREN": TOKEN_IGNORE,
     "_PHOTO": TOKEN__PHOTO,
     "_PLACE": TOKEN_IGNORE,
@@ -357,14 +389,20 @@ TOKENS = {
     "_RUFNAME": TOKEN__CALLNAME,
     "_SCBK": TOKEN_IGNORE,
     "_SCHEMA": TOKEN__SCHEMA,
+    "_SIZE": TOKEN__SIZE,
     "_SSHOW": TOKEN_IGNORE,
     "_STAT": TOKEN__STAT,
+    "_STYPE": TOKEN__STYPE,
     "_TEXT": TOKEN__TEXT,
     "_TODO": TOKEN__TODO,
+    "_TREE": TOKEN__TREE,
     "_TYPE": TOKEN_TYPE,
     "_UID": TOKEN__UID,
     "_URL": TOKEN_WWW,
+    "_USER": TOKEN__USER,
+    "_WDTH": TOKEN__WDTH,
     "_WITN": TOKEN__WITN,
+    "_WPID": TOKEN__WPID,
     "_WTN": TOKEN__WTN,
     "ABBR": TOKEN_ABBR,
     "ABBREVIATION": TOKEN_ABBR,
@@ -901,6 +939,70 @@ SURNAME_RE = re.compile(r"/([^/]*)/([^/]*)")
 # DD/MM/YYYY (notably ancestry.com — see Mantis 9298).  Used to flag
 # such dates with a warning so the user can audit them after import.
 BARE_NUMERIC_DATE = re.compile(r"^\s*\d{1,2}/\d{1,2}/\d{2,4}\s*$")
+_META_LINE_RE = re.compile(r"<line\b[^>]*>(.*?)</line>", re.IGNORECASE | re.DOTALL)
+_META_BLOCK_RE = re.compile(
+    r"<(?:content|transcription)\b[^>]*>(.*?)</(?:content|transcription)>",
+    re.IGNORECASE | re.DOTALL,
+)
+_HTML_BREAK_RE = re.compile(
+    r"(?:<br\s*/?>|</p\s*>|</div\s*>)",
+    re.IGNORECASE,
+)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _extract_ancestry_meta_text(raw: str) -> str:
+    """
+    Extract clean readable text from an Ancestry.com ``_META`` XML payload.
+
+    Handles ``<metadataxml><content><line>...</line></content></metadataxml>``
+    and ``<transcription>`` payloads, decoding double-escaped HTML entities
+    and stripping HTML markup while ignoring empty containers.
+
+    :param raw: Raw GEDCOM ``_META`` value string.
+    :type raw: str
+    :returns: Extracted plain text, or an empty string if none is present.
+    :rtype: str
+    """
+    stripped = raw.strip()
+    if not stripped:
+        return ""
+
+    chunks: list[str] = []
+    try:
+        root = ET.fromstring(stripped)
+    except ET.ParseError:
+        line_matches = _META_LINE_RE.findall(stripped)
+        if line_matches:
+            chunks = line_matches
+        else:
+            chunks = _META_BLOCK_RE.findall(stripped)
+    else:
+        line_elems = root.findall(".//line")
+        if line_elems:
+            chunks = ["".join(elem.itertext()) for elem in line_elems]
+        else:
+            for tag in ("content", "transcription"):
+                for elem in root.findall(f".//{tag}"):
+                    txt = "".join(elem.itertext())
+                    if txt.strip():
+                        chunks.append(txt)
+
+    if not chunks:
+        return ""
+
+    joined = "\n".join(chunks)
+    for _pass in range(2):
+        unescaped = html.unescape(joined)
+        if unescaped == joined:
+            break
+        joined = unescaped
+
+    text = _HTML_BREAK_RE.sub("\n", joined)
+    text = _HTML_TAG_RE.sub("", text)
+    text = "\n".join(part.rstrip() for part in text.splitlines())
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
 
 
 # -----------------------------------------------------------------------
@@ -1951,6 +2053,7 @@ class CurrentState:
         self.media = None
         self.photo = ""  # Person primary photo
         self.prim = None  # Photo is primary
+        self.citations = []
 
     def __getattr__(self, name):
         """
@@ -2678,8 +2781,11 @@ class GedcomParser(UpdateCallback):
             TOKEN_RNOTE: self.__citation_note,
             TOKEN_TEXT: self.__citation_data_text,
             TOKEN__LINK: self.__citation_link,
+            TOKEN_WWW: self.__citation_link,
             TOKEN__JUST: self.__citation__just,
             TOKEN__APID: self.__citation__apid,
+            TOKEN__HPID: self.__silent_skip,
+            TOKEN__WPID: self.__silent_skip,
         }
         self.func_list.append(self.citation_parse_tbl)
 
@@ -2690,10 +2796,33 @@ class GedcomParser(UpdateCallback):
             TOKEN_FILE: self.__media_ref_file,
             TOKEN_NOTE: self.__obje_note,  # illegal, but often there
             TOKEN_RNOTE: self.__obje_note,  # illegal, but often there
+            TOKEN_SOUR: self.__obje_sour,
             TOKEN__PRIM: self.__media_ref_prim,  # LFT etc.
+            TOKEN__DSCR: self.__obje_dscr,
+            TOKEN__META: self.__obje_meta,
+            TOKEN_PLAC: self.__obje_plac,
+            TOKEN__CROP: self.__silent_skip,
+            TOKEN__MTYPE: self.__silent_skip,
+            TOKEN__STYPE: self.__silent_skip,
+            TOKEN__SIZE: self.__silent_skip,
+            TOKEN__WDTH: self.__silent_skip,
+            TOKEN__HGHT: self.__silent_skip,
+            TOKEN__OID: self.__silent_skip,
+            TOKEN__CREA: self.__silent_skip,
+            TOKEN__USER: self.__silent_skip,
+            TOKEN__CLON: self.__silent_skip,
+            TOKEN__ORIG: self.__silent_skip,
+            TOKEN__MSER: self.__silent_skip,
+            TOKEN__ATL: self.__silent_skip,
             TOKEN_IGNORE: self.__ignore,
         }
         self.func_list.append(self.media_parse_tbl)
+
+        self.obje_ref_parse_tbl = {
+            TOKEN__PRIM: self.__media_ref_prim,
+            TOKEN__CROP: self.__silent_skip,
+        }
+        self.func_list.append(self.obje_ref_parse_tbl)
 
         self.parse_loc_tbl = {
             TOKEN_ADR1: self.__location_adr1,
@@ -2774,6 +2903,7 @@ class GedcomParser(UpdateCallback):
             TOKEN__MREL: self.__family_mrel,
             TOKEN_ADOP: self.__family_adopt,
             TOKEN__STAT: self.__family_stat,
+            TOKEN_SOUR: self.__family_chil_sour,
         }
         self.func_list.append(self.family_rel_tbl)
 
@@ -2821,6 +2951,7 @@ class GedcomParser(UpdateCallback):
             TOKEN_CHAN: self.__source_chan,
             TOKEN_MEDI: self.__source_attr,
             TOKEN__NAME: self.__source_attr,
+            TOKEN_WWW: self.__source_www,
             TOKEN_DATA: self.__ignore,
             # TYPE should be below REFN, but will work here anyway
             TOKEN_TYPE: self.__source_attr,
@@ -2878,6 +3009,22 @@ class GedcomParser(UpdateCallback):
             TOKEN_REFN: self.__obje_refn,
             TOKEN_RIN: self.__obje_rin,
             TOKEN_CHAN: self.__obje_chan,
+            TOKEN__DSCR: self.__obje_dscr,
+            TOKEN__META: self.__obje_meta,
+            TOKEN_PLAC: self.__obje_plac,
+            TOKEN__CROP: self.__silent_skip,
+            TOKEN__MTYPE: self.__silent_skip,
+            TOKEN__STYPE: self.__silent_skip,
+            TOKEN__SIZE: self.__silent_skip,
+            TOKEN__WDTH: self.__silent_skip,
+            TOKEN__HGHT: self.__silent_skip,
+            TOKEN__OID: self.__silent_skip,
+            TOKEN__CREA: self.__silent_skip,
+            TOKEN__USER: self.__silent_skip,
+            TOKEN__CLON: self.__silent_skip,
+            TOKEN__ORIG: self.__silent_skip,
+            TOKEN__MSER: self.__silent_skip,
+            TOKEN__ATL: self.__silent_skip,
         }
         self.func_list.append(self.obje_func)
 
@@ -2943,6 +3090,7 @@ class GedcomParser(UpdateCallback):
         self.opt_note_tbl = {
             TOKEN_RNOTE: self.__optional_note,
             TOKEN_NOTE: self.__optional_note,
+            TOKEN_SOUR: self.__optional_sour,
         }
         self.func_list.append(self.opt_note_tbl)
 
@@ -2951,6 +3099,7 @@ class GedcomParser(UpdateCallback):
             TOKEN_TEXT: self.__citation_data_text,
             TOKEN_RNOTE: self.__citation_data_note,
             TOKEN_NOTE: self.__citation_data_note,
+            TOKEN_WWW: self.__citation_link,
         }
         self.func_list.append(self.citation_data_tbl)
 
@@ -3012,6 +3161,7 @@ class GedcomParser(UpdateCallback):
             TOKEN_DATE: self.__header_date,
             TOKEN_NOTE: self.__header_note,
             TOKEN__SCHEMA: self.__ignore,
+            TOKEN__TREE: self.__silent_skip,
         }
         self.func_list.append(self.head_parse_tbl)
 
@@ -3020,6 +3170,7 @@ class GedcomParser(UpdateCallback):
             TOKEN_NAME: self.__header_sour_name,
             TOKEN_CORP: self.__header_sour_corp,
             TOKEN_DATA: self.__header_sour_data,
+            TOKEN__TREE: self.__silent_skip,
         }
         self.func_list.append(self.header_sour_parse_tbl)
 
@@ -3533,6 +3684,22 @@ class GedcomParser(UpdateCallback):
                 return
             self.__add_msg(_("Skipped subordinate line"), line, state)
             skips += 1
+
+    def __silent_skip(self, line, _state):
+        """
+        Skip the current line and all subordinate lines without emitting
+        warnings.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param _state: The current state (unused).
+        :type _state: CurrentState
+        """
+        level = line.level + 1
+        while True:
+            next_line = self.__get_next_line()
+            if self.__level_is_finished(next_line, level):
+                return
 
     def __level_is_finished(self, text, level):
         """
@@ -5682,6 +5849,7 @@ class GedcomParser(UpdateCallback):
         sub_state.level = state.level + 1
         sub_state.mrel = None
         sub_state.frel = None
+        sub_state.citations = []
 
         self.__parse_level(sub_state, self.family_rel_tbl, self.__ignore)
         state.msg += sub_state.msg
@@ -5708,6 +5876,20 @@ class GedcomParser(UpdateCallback):
             if sub_state.mrel:
                 ref.set_mother_relation(sub_state.mrel)
             state.family.add_child_ref(ref)
+        for citation_handle in sub_state.citations:
+            ref.add_citation(citation_handle)
+
+    def __family_chil_sour(self, line, state):
+        """
+        Parse a subordinate SOUR tag on a family CHIL link.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        citation_handle = self.handle_source(line, state.level, state)
+        state.citations.append(citation_handle)
 
     def set_child_ref_order(self, family, child_ref):
         """
@@ -5886,9 +6068,12 @@ class GedcomParser(UpdateCallback):
             # Reference to a named multimedia object defined elsewhere
             gramps_id = self.oid_map[line.data]
             handle = self.__find_media_handle(gramps_id)
-            # check to see if this is a primary photo
-            line = self.__chk_subordinate(state.level + 1, state, TOKEN__PRIM)
-            if line and line.data == "Y":
+            # check to see if this is a primary photo and skip crop hints
+            sub_state = CurrentState(level=state.level + 1)
+            sub_state.prim = ""
+            self.__parse_level(sub_state, self.obje_ref_parse_tbl, self.__undefined)
+            state.msg += sub_state.msg
+            if sub_state.prim == "Y":
                 state.photo = handle
             oref = MediaRef()
             oref.set_reference_handle(handle)
@@ -5981,9 +6166,13 @@ class GedcomParser(UpdateCallback):
                 self.media_map[path] = photo.handle
             else:
                 photo = self.dbase.get_media_from_handle(photo_handle)
-            # copy notes to our media
+            # copy notes, attributes, and citations to our media
             for note in sub_state.media.get_note_list():
                 photo.add_note(note)
+            for attr in sub_state.media.get_attribute_list():
+                photo.add_attribute(attr)
+            for citation_handle in sub_state.media.get_citation_list():
+                photo.add_citation(citation_handle)
             self.dbase.commit_media(photo, self.trans)
 
             if sub_state.prim == "Y":
@@ -6875,19 +7064,32 @@ class GedcomParser(UpdateCallback):
 
         state.citation.add_note(note.get_handle())
 
+    def __add_link_note(self, url, obj, note_type):
+        """
+        Create a clickable hyperlink note for ``url`` and attach it to ``obj``.
+
+        :param url: Target URL string.
+        :type url: str
+        :param obj: Primary or secondary Gramps object supporting ``add_note``.
+        :param note_type: Gramps ``NoteType`` value for the created note.
+        """
+        clean_url = url.strip()
+        if not clean_url:
+            return
+        note = Note()
+        tags = StyledTextTag(StyledTextTagType.LINK, clean_url, [(0, len(clean_url))])
+        note.set_styledtext(StyledText(clean_url, [tags]))
+        note.set_gramps_id(self.nid_map[""])
+        note.set_type(note_type)
+        self.dbase.add_note(note, self.trans)
+        obj.add_note(note.get_handle())
+
     def __citation_link(self, line, state):
         """
-        Not legal GEDCOM - added to support FTM, converts the _LINK tag to a
-        note with styled text so link can be followed in reports etc.
+        Convert a FTM ``_LINK`` or ``WWW`` tag on a citation or DATA block
+        to a clickable link note.
         """
-        note = Note()
-        tags = StyledTextTag(StyledTextTagType.LINK, line.data, [(0, len(line.data))])
-        note.set_styledtext(StyledText(line.data, [tags]))
-        gramps_id = self.nid_map[""]
-        note.set_gramps_id(gramps_id)
-        note.set_type(NoteType.CITATION)
-        self.dbase.add_note(note, self.trans)
-        state.citation.add_note(note.get_handle())
+        self.__add_link_note(line.data, state.citation, NoteType.CITATION)
 
     def __citation__just(self, line, state):
         """
@@ -7058,6 +7260,17 @@ class GedcomParser(UpdateCallback):
         sattr.set_value(line.data)
         state.source.add_attribute(sattr)
         self.__skip_subordinate_levels(state.level + 1, state)
+
+    def __source_www(self, line, state):
+        """
+        Convert a ``WWW`` tag on a SOUR record to a clickable link note.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        self.__add_link_note(line.data, state.source, NoteType.SOURCE)
 
     def __source_object(self, line, state):
         """
@@ -7357,6 +7570,22 @@ class GedcomParser(UpdateCallback):
         """
         state.media.set_description(line.data)
 
+    def __add_media_note(self, text, media):
+        """
+        Create a ``NoteType.MEDIA`` note containing ``text`` and attach it to
+        ``media``.
+
+        :param text: Text content for the media note.
+        :type text: str
+        :param media: Target ``Media`` object.
+        :type media: Media
+        """
+        new_note = Note(text)
+        new_note.set_gramps_id(self.nid_map[""])
+        new_note.set_type(NoteType.MEDIA)
+        self.dbase.add_note(new_note, self.trans)
+        media.add_note(new_note.get_handle())
+
     # FTM non-standard TEXT in OBJE, treat as note.
     def __obje_text(self, line, state):
         """
@@ -7365,12 +7594,53 @@ class GedcomParser(UpdateCallback):
         @param state: The current state
         @type state: CurrentState
         """
-        new_note = Note(line.data)
-        new_note.set_gramps_id(self.nid_map[""])
-        new_note.set_handle(create_id())
-        new_note.set_type(NoteType.MEDIA)
-        self.dbase.commit_note(new_note, self.trans, new_note.change)
-        state.media.add_note(new_note.get_handle())
+        self.__add_media_note(line.data, state.media)
+
+    def __obje_dscr(self, line, state):
+        """
+        Convert an Ancestry/MyHeritage ``_DSCR`` description on an OBJE record
+        into a media note when non-empty.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        text = line.data.strip()
+        if text:
+            self.__add_media_note(text, state.media)
+
+    def __obje_meta(self, line, state):
+        """
+        Extract readable text from an Ancestry ``_META`` XML block and attach
+        it as a media note when non-empty.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        text = _extract_ancestry_meta_text(line.data)
+        if text:
+            self.__add_media_note(text, state.media)
+
+    def __obje_plac(self, line, state):
+        """
+        Preserve a ``PLAC`` tag on an OBJE record as a ``Place`` media
+        attribute and skip any subordinate place details silently.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        place_text = line.data.strip()
+        if place_text:
+            attr = Attribute()
+            attr.set_type(_("Place"))
+            attr.set_value(place_text)
+            state.media.attribute_list.append(attr)
+        self.__silent_skip(line, state)
 
     # FTM non-standard DATE in OBJE, treat as Media Date.
     def __obje_date(self, line, state):
@@ -7722,6 +7992,18 @@ class GedcomParser(UpdateCallback):
         @type state: CurrentState
         """
         self.__parse_note(line, state.obj, state)
+
+    def __optional_sour(self, line, state):
+        """
+        Parse a subordinate ``SOUR`` citation and attach it to ``state.obj``.
+
+        :param line: The current line in GedLine format.
+        :type line: GedLine
+        :param state: The current state.
+        :type state: CurrentState
+        """
+        citation_handle = self.handle_source(line, state.level, state)
+        state.obj.add_citation(citation_handle)
 
     # ----------------------------------------------------------------------
     #
