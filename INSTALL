@@ -1,6 +1,12 @@
+Gramps 6.1 (PelleNybe Edition — https://github.com/PelleNybe/gramps)
+=======================================================================
+
 This file contains some useful details on the installation from source code
 for Gramps. It does not cover installation of a pre-built binary package.
 For that use your package manager, the rest is already done by the packager.
+
+For details about the automated missing-info finder and open genealogy database
+search features added by PelleNybe, see README.md and docs/RECORD_SEARCH.md.
 
 Uninstall old version
 ---------------------

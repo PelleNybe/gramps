@@ -36,7 +36,8 @@ authors = [
     {name = "Donald N. Allingham", email = "don@gramps-project.org"},
 ]
 maintainers = [
-    {name = "Gramps Development Team", email = "benny.malengier@gmail.com"}
+    {name = "PelleNybe", email = "pelle.nyberg@gmail.com"},
+    {name = "Gramps Development Team", email = "benny.malengier@gmail.com"},
 ]
 requires-python = ">= 3.10"
 dependencies = [
@@ -130,8 +131,8 @@ dev = [
 [project.urls]
 Homepage = "https://gramps-project.org"
 Documentation = "https://gramps-project.org/wiki"
-Source = "https://github.com/gramps-project/gramps"
-Issues = "https://gramps-project.org/bugs"
+Source = "https://github.com/PelleNybe/gramps"
+Issues = "https://github.com/PelleNybe/gramps/issues"
 Donate = "https://gramps-project.org/contribute"
 
 [project.gui-scripts]
