@@ -174,8 +174,29 @@ class RecordSearchTool(tool.Tool, ManagedWindow):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         window.add(root)
 
+        # Styled header banner
+        banner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        banner.get_style_context().add_class("gramps-header-banner")
+        banner_title = Gtk.Label(xalign=0.0)
+        banner_title.set_markup(
+            f"<b><big>{GLib.markup_escape_text(_('Open Database Record Search'))}</big></b>"
+        )
+        banner.pack_start(banner_title, False, False, 0)
+        banner_sub = Gtk.Label(
+            label=_(
+                "Scan your family tree for missing dates, places, and relatives "
+                "across Swedish and international open archives."
+            ),
+            xalign=0.0,
+        )
+        banner_sub.set_line_wrap(True)
+        banner_sub.get_style_context().add_class("gramps-header-subtitle")
+        banner.pack_start(banner_sub, False, False, 0)
+        root.pack_start(banner, False, False, 0)
+
         # Provider selection bar
         provider_frame = Gtk.Frame(label=_("Open Databases"))
+        provider_frame.get_style_context().add_class("gramps-card")
         provider_box = Gtk.FlowBox()
         provider_box.set_selection_mode(Gtk.SelectionMode.NONE)
         provider_box.set_border_width(6)
@@ -214,6 +235,7 @@ class RecordSearchTool(tool.Tool, ManagedWindow):
         controls.pack_start(self._skip_living_check, False, False, 0)
 
         self._scan_btn = Gtk.Button(label=_("Scan Family Tree"))
+        self._scan_btn.get_style_context().add_class("gramps-primary-btn")
         self._scan_btn.connect("clicked", self.cb_scan_clicked)
         controls.pack_end(self._scan_btn, False, False, 0)
 
@@ -267,7 +289,8 @@ class RecordSearchTool(tool.Tool, ManagedWindow):
 
         # Right review panel
         right_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        right_box.set_border_width(6)
+        right_box.set_border_width(8)
+        right_box.get_style_context().add_class("gramps-card")
         paned.pack2(right_box, True, False)
 
         self._detail_label = Gtk.Label(
@@ -291,6 +314,7 @@ class RecordSearchTool(tool.Tool, ManagedWindow):
 
         action_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._apply_btn = Gtk.Button(label=_("Apply Selected to Tree"))
+        self._apply_btn.get_style_context().add_class("gramps-primary-btn")
         self._apply_btn.set_sensitive(False)
         self._apply_btn.connect("clicked", self.cb_apply_clicked)
         action_box.pack_start(self._apply_btn, True, True, 0)

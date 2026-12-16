@@ -99,9 +99,13 @@ class RecordSearchGramplet(Gramplet):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         root.set_border_width(6)
 
-        # Header controls
+        # Header controls inside a card container
+        top_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        top_card.get_style_context().add_class("gramps-card")
+
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._search_btn = Gtk.Button(label=_("Search Open Databases"))
+        self._search_btn.get_style_context().add_class("gramps-primary-btn")
         self._search_btn.connect("clicked", self.cb_search_clicked)
         header.pack_start(self._search_btn, False, False, 0)
 
@@ -111,12 +115,14 @@ class RecordSearchGramplet(Gramplet):
         header.pack_start(self._auto_check, False, False, 0)
 
         self._status_lbl = Gtk.Label(label="", xalign=1.0)
+        self._status_lbl.get_style_context().add_class("gramps-badge")
         header.pack_end(self._status_lbl, True, True, 0)
-        root.pack_start(header, False, False, 0)
+        top_card.pack_start(header, False, False, 0)
 
         self._missing_lbl = Gtk.Label(label=_("No active person selected."), xalign=0.0)
         self._missing_lbl.set_line_wrap(True)
-        root.pack_start(self._missing_lbl, False, False, 0)
+        top_card.pack_start(self._missing_lbl, False, False, 0)
+        root.pack_start(top_card, False, False, 0)
 
         # Match list
         # Columns: idx(int), conf(str), provider(str), name(str), summary(str)
@@ -153,6 +159,7 @@ class RecordSearchGramplet(Gramplet):
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self._apply_btn = Gtk.Button(label=_("Apply Selected"))
+        self._apply_btn.get_style_context().add_class("gramps-primary-btn")
         self._apply_btn.set_sensitive(False)
         self._apply_btn.connect("clicked", self.cb_apply_clicked)
         footer.pack_start(self._apply_btn, False, False, 0)

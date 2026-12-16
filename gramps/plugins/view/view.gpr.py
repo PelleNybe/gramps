@@ -130,6 +130,26 @@ register(
 
 register(
     VIEW,
+    id="interactivetreeview",
+    name=_("Interactive Tree"),
+    description=_(
+        "Modern interactive family tree with zoom, pan, hover "
+        "highlighting, and missing-info badges"
+    ),
+    version="1.0",
+    gramps_target_version=MODULE_VERSION,
+    status=STABLE,
+    fname="interactivetreeview.py",
+    authors=["PelleNybe"],
+    authors_email=["pelle.nyberg@gmail.com"],
+    category=("Ancestry", _("Charts")),
+    viewclass="InteractiveTreeView",
+    order=START,
+    stock_icon="gramps-pedigree",
+)
+
+register(
+    VIEW,
     id="pedigreeview",
     name=_("Pedigree"),
     description=_("The view showing an ancestor pedigree of the selected person"),
